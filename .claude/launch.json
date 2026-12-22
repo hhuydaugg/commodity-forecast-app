@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "desktop.py",
+        "--port",
+        "8517"
+      ],
+      "port": 8517
+    }
+  ]
+}

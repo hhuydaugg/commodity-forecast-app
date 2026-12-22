@@ -1,0 +1,13 @@
+Phần mềm này dùng các thành phần của bên thứ ba:
+
+Chronos-3 small, bản quyền Amazon.com, Inc., giấy phép Apache 2.0
+  https://huggingface.co/amazon/chronos-3-small
+  Đã chuyển từ PyTorch sang ONNX 16-bit và chỉ giữ phần dự báo trung vị (packaging/export_model.py).
+Public Sans, giấy phép SIL Open Font License 1.1
+  https://github.com/uswds/public-sans
+Lucide, giấy phép ISC
+  https://lucide.dev
+React, giấy phép MIT; LightGBM, giấy phép MIT; scikit-learn, giấy phép BSD 3 điều khoản
+ONNX Runtime và DirectML, giấy phép của Microsoft
+
+Toàn văn giấy phép Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0

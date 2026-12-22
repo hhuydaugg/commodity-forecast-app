@@ -1,0 +1,14 @@
+.env
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+.taste-skill/
+node_modules/
+web/dist/
+web/dist-mau/
+web/.figma/
+assets/chronos3/
+packaging/build/
+packaging/dist/
+packaging/tools/
