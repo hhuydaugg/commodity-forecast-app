@@ -8,7 +8,7 @@ Phần mềm Windows cho chuyên viên ngân hàng: xem giá 12 mặt hàng, d�
 
 1. Chạy `GiaHangHoa-2.0.0-cai-dat.exe` (390 MB). Không cần quyền quản trị, chọn được thư mục và ổ đĩa. Cần Windows 10 bản 1903 trở lên.
 2. Mở app. Bảng giá và dự báo dùng được ngay. App tự nhận biết máy: có card đồ hoạ rời từ 2 GB bộ nhớ thì dùng thêm Chronos-3, không có thì dùng ba mô hình nhẹ.
-3. Muốn có tin tức và đánh giá doanh nghiệp thì vào **Cài đặt**, nhập khoá Firecrawl và khoá OpenAI, Gemini hoặc Qwen. App thử khoá trước khi lưu (trừ Qwen).
+3. Muốn có tin tức và đánh giá doanh nghiệp thì vào **Cài đặt**, nhập khoá OpenAI là đủ để tìm tin và viết báo cáo. Có thêm khoá Firecrawl thì app tìm bằng cả hai. Dùng Gemini hoặc Qwen để viết thì cần khoá Firecrawl để tìm tin. App thử khoá trước khi lưu (trừ Qwen).
 
 Bộ cài chưa có chữ ký số nên Windows có thể hiện cảnh báo SmartScreen. Phát hành trong công ty thì nên ký bằng chứng thư của công ty.
 
@@ -22,7 +22,7 @@ Dữ liệu người dùng nằm trong thư mục `du-lieu` cạnh file chạy: 
 | Dự báo | Giá sau 1 tuần đến 3 tháng, khoảng giá 80% hoặc 95%, lý do, và kết quả chạy thử trên 4 năm qua |
 | Tin tức | Tóm tắt tin trong nước và quốc tế có đánh số nguồn, hỏi thêm, xuất Word |
 | Doanh nghiệp | Xếp loại tác động lên từng doanh nghiệp, kịch bản, lưu ý khi cho vay, xuất Word |
-| Cài đặt | Khoá API, card đồ hoạ, mặt hàng và doanh nghiệp tự thêm, thư mục dữ liệu |
+| Cài đặt | Khoá API, card đồ hoạ, nhập khách hàng từ file, mặt hàng và doanh nghiệp tự thêm, thư mục dữ liệu |
 
 Kéo các thanh giữa hai khung hoặc dưới biểu đồ để đổi kích thước, nhấp đúp để về mặc định. App nhớ kích thước cho lần sau.
 
@@ -38,13 +38,32 @@ Kéo các thanh giữa hai khung hoặc dưới biểu đồ để đổi kích 
 
 ![Màn hình doanh nghiệp: các công ty minh hoạ được xếp vào nhóm rủi ro, cần theo dõi và hưởng lợi](docs/anh/doanh-nghiep.png)
 
+## Nhập khách hàng từ file
+
+Vào **Cài đặt**, mục **Khách hàng của bạn**, bấm **Tải file mẫu** rồi điền và chọn lại file đó. App nhận Excel (.xlsx) và CSV. Mỗi dòng là một khách hàng với một mặt hàng.
+
+| Cột | Bắt buộc | Cách ghi |
+|---|---|---|
+| Tên doanh nghiệp | Có | Tên đầy đủ hoặc tên thường gọi |
+| Mặt hàng | Có | Tên mặt hàng trong app, ví dụ Ngô |
+| Vai trò | Có | Mua vào, Bán ra hoặc Cả hai |
+| Mã số thuế | Không | 10, 12 hoặc 13 số, dùng để phát hiện khách hàng trùng |
+| Ngành | Không | Ví dụ Chăn nuôi |
+| Dư nợ (tỷ đồng) | Không | Dùng để xếp khách hàng. Đổi đơn vị thì ghi ở tên cột: Dư nợ (triệu đồng) |
+
+- Thiếu cột bắt buộc thì app không nhận file và nêu đủ các cột thiếu. Tên cột gần giống như "Tên KH" hay "MST" vẫn hiểu được.
+- Dòng sai được liệt kê theo số dòng trong Excel. Các dòng đúng vẫn nhập được, sau khi người dùng xem lại.
+- Danh sách được Windows mã hoá trên máy. Khi đánh giá, app chỉ gửi tên, ngành và vai trò của khách hàng được chọn, sau khi người dùng xác nhận được phép gửi. Mã số thuế và dư nợ không gửi đi.
+- Báo cáo đã viết có tên khách hàng và lưu dạng thường trong thư mục dữ liệu, chưa mã hoá.
+
 ## Dữ liệu
 
 - **Giá:** Yahoo Finance, hợp đồng kỳ hạn gần nhất. Cao su và PVC không có nguồn miễn phí nên phải tải file CSV hoặc Excel lên. App hiểu ngày kiểu 31/12/2026, số kiểu 1.234,5 và cho xem lại trước khi dùng.
 - **Giá tham chiếu:** cà phê Robusta đang dùng giá Arabica, sữa dùng Class III, thịt heo dùng heo nạc Mỹ. Đây không phải giá mua bán tại Việt Nam.
 - **Danh mục ngành và doanh nghiệp:** `data/doanh_nghiep.xlsx`.
-- **Credit Firecrawl:** khoảng 25 mỗi lần tóm tắt tin, 12 đến 36 mỗi lần đánh giá doanh nghiệp, tối đa 7 mỗi câu hỏi có tìm web.
-- **Gửi ra ngoài:** tên mặt hàng, tên doanh nghiệp, câu hỏi, và PDF hoặc ghi chú sau khi người dùng xác nhận được phép gửi. Dấu "Đang vay" không được lưu và không gửi đi.
+- **Tìm tin:** Firecrawl và công cụ tìm web của OpenAI chạy song song, có khoá nào thì dùng dịch vụ đó. Trang Doanh nghiệp tìm thêm tin mới nhất về từng doanh nghiệp, cả tin tốt lẫn tin xấu, tối đa 15 doanh nghiệp mỗi lần.
+- **Chi phí tìm:** mỗi lần tóm tắt tin tốn khoảng 25 credit Firecrawl và 0,14 USD OpenAI; mỗi lần đánh giá doanh nghiệp tốn 12 đến 36 credit và 0,14 đến 0,42 USD. Câu hỏi có tìm web dùng Firecrawl, tối đa 7 credit; không có khoá Firecrawl thì dùng OpenAI, khoảng 0,07 USD. Số USD đo tháng 12/2026 với `gpt-6.1-terra`, chưa gồm phần viết báo cáo.
+- **Gửi ra ngoài:** tên mặt hàng, tên doanh nghiệp, câu hỏi, và PDF hoặc ghi chú sau khi người dùng xác nhận được phép gửi. Tên khách hàng nhập từ file cần xác nhận riêng. Dấu "Đang vay", dư nợ và mã số thuế không gửi đi.
 - **Truy cập:** app chỉ nghe trên máy đang chạy, máy khác trong mạng không gọi được.
 
 ## Dự báo

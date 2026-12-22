@@ -18,6 +18,16 @@ export function Choice({ label, options, value, onChange }) {
   )
 }
 
+const USD_PER_SEARCH = 0.07 // đo 12/2026 với gpt-6.1-terra: ba lượt tìm và khoảng 30.000 token
+
+/** Chi phí tìm web của một lần chạy, theo các khoá đang có. Rỗng nếu chưa có khoá tìm nào. */
+export function searchCost(keys, credits, searches) {
+  return [
+    keys.FIRECRAWL_API_KEY.set && `${credits} credit Firecrawl`,
+    keys.OPENAI_API_KEY.set && `${(searches * USD_PER_SEARCH).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD OpenAI`,
+  ].filter(Boolean).join(' và ')
+}
+
 export function Working({ stage }) {
   return <p className="working" role="status"><i aria-hidden="true" />{stage}…</p>
 }
@@ -138,7 +148,7 @@ export function NeedKey({ children }) {
     <section className="need-key">
       <h3>Cần một khoá mô hình ngôn ngữ</h3>
       <p>{children} Khoá được mã hoá và chỉ lưu trên máy này.</p>
-      <KeyForm name="OPENAI_API_KEY" purpose="Trả lời nhanh, khoảng nửa phút mỗi báo cáo." />
+      <KeyForm name="OPENAI_API_KEY" purpose="Trả lời nhanh, khoảng một phút mỗi báo cáo." />
       <KeyForm name="GEMINI_API_KEY" purpose="Dùng thay cho OpenAI, thường chậm hơn." />
     </section>
   )

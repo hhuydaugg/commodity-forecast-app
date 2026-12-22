@@ -1,38 +1,55 @@
-import { FileText, X } from 'lucide-react'
+import { FileText, Upload, X } from 'lucide-react'
 import { useState } from 'react'
 import { wordUrl } from '#api'
 import { SIZES, useApp } from '../App.jsx'
-import { lower, moment, upper } from '../format.js'
-import { Attachments, Cites, EMPTY_ATTACHMENTS, NeedKey, Points, Sources, withAttachments, Working } from '../parts/basics.jsx'
+import { billions, lower, moment, upper } from '../format.js'
+import { Attachments, Cites, EMPTY_ATTACHMENTS, NeedKey, Points, searchCost, Sources, withAttachments, Working } from '../parts/basics.jsx'
 import Chat from '../parts/Chat.jsx'
 import Splitter from '../parts/Splitter.jsx'
 import { useSaved } from './News.jsx'
 
+const SEARCHED = 15 // app chỉ tìm thông tin trên web cho bấy nhiêu doanh nghiệp mỗi lần, xem MAX_COMPANY_SEARCHES
 const IMPACT = { 'rủi ro': 'Rủi ro', 'cần theo dõi': 'Cần theo dõi', 'hưởng lợi': 'Hưởng lợi' }
 
 export default function Companies() {
-  const { item, state, jobs, run, ui, remember } = useApp()
+  const { item, state, jobs, run, ui, remember, setView } = useApp()
   const [key, entry, opening] = useSaved('companies')
   const listed = [...new Set(item.industries.flatMap((i) => i.doanh_nghiep))]
   const [added, setAdded] = useState([])
   const [off, setOff] = useState([])
   const [name, setName] = useState('')
   const [borrowers, setBorrowers] = useState([])
+  const [own, setOwn] = useState([])
+  const [ownConsent, setOwnConsent] = useState(false)
   const [attached, setAttached] = useState(EMPTY_ATTACHMENTS)
   const [again, setAgain] = useState(false)
   const [active, setActive] = useState(null)
   const working = jobs[key]
-  const chosen = [...listed, ...added].filter((n) => !off.includes(n))
-  const blocked = Boolean(attached.pdf || attached.note.trim()) && !attached.consent
-  const credits = (Math.min(5, Math.ceil(chosen.length / 3)) + 1) * 6 // mỗi lần tìm ba tên, cộng một lần tìm về ngành
+  const chosen = [...listed, ...added].filter((n) => !off.includes(n) && !own.includes(n))
+  const total = own.length + chosen.length
+  const everyone = new Set([...item.customers.map((c) => c.name), ...listed]).size
+  const customerOf = (name) => item.customers.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())
+  const debtOf = (name) => customerOf(name)?.debt ?? -1
+  const provider = state.providers.find((p) => p.id === state.provider)?.label ?? 'mô hình ngôn ngữ'
+  const blocked = own.length > 0 && !ownConsent
+    ? 'Xác nhận tên khách hàng được phép gửi ra ngoài để chạy.'
+    : (attached.pdf || attached.note.trim()) && !attached.consent && 'Xác nhận nội dung được phép gửi ra ngoài để chạy.'
+  // Mỗi lượt tìm ba tên, cộng một lượt về ngành. Không có khoá OpenAI thì Firecrawl tìm thêm tin mới cho từng nhóm.
+  const groups = Math.min(SEARCHED / 3, Math.ceil(total / 3))
+  const cost = searchCost(state.keys, (groups + 1 + (state.keys.OPENAI_API_KEY.set ? 0 : groups)) * 6, groups + 1)
+  const services = [...new Set([state.keys.FIRECRAWL_API_KEY.set && 'Firecrawl', state.keys.OPENAI_API_KEY.set && 'OpenAI', provider])].filter(Boolean)
+  const recipients = services.length > 1 ? `${services.slice(0, -1).join(', ')} và ${services.at(-1)}` : services[0]
   const toggle = (list, set, value, on) => set(on ? [...list, value] : list.filter((v) => v !== value))
 
   const start = async () => {
     const form = new FormData()
     form.append('chosen', JSON.stringify(chosen))
+    form.append('own', JSON.stringify(own))
+    form.append('own_consent', ownConsent)
     if (await run(key, `/api/companies/${item.id}`, withAttachments(form, attached))) {
       setAgain(false)
       setAttached(EMPTY_ATTACHMENTS)
+      setOwnConsent(false)
     }
   }
   const addName = (e) => {
@@ -45,6 +62,30 @@ export default function Companies() {
 
   const form = (
     <div className="ask">
+      {item.customers.length > 0 ? (
+        <fieldset className="customers">
+          <legend>Khách hàng của bạn</legend>
+          <ul>
+            {item.customers.map((c) => (
+              <li key={c.name}>
+                <label className="check">
+                  <input type="checkbox" checked={own.includes(c.name)} onChange={(e) => { toggle(own, setOwn, c.name, e.target.checked); setOwnConsent(false) }} />
+                  <span>{c.name}<small>{[c.role, c.industry].filter(Boolean).join(', ')}</small></span>
+                </label>
+                {c.debt !== null && <span>{billions(c.debt)}</span>}
+              </li>
+            ))}
+          </ul>
+          {own.length > 0 && (
+            <label className="consent">
+              <input type="checkbox" checked={ownConsent} onChange={(e) => setOwnConsent(e.target.checked)} />
+              <span><b>Tên {own.length} khách hàng này được phép gửi ra ngoài.</b> App gửi tên, ngành và vai trò mua bán tới {recipients}. Dư nợ và mã số thuế ở lại trên máy.</span>
+            </label>
+          )}
+        </fieldset>
+      ) : (
+        <p className="tools"><button className="soft" onClick={() => setView('settings')}><Upload size={16} />Nhập khách hàng từ file</button></p>
+      )}
       {item.industries.map((i) => (
         <fieldset key={i.nganh} className="names">
           <legend>{i.nganh}</legend>
@@ -65,9 +106,10 @@ export default function Companies() {
       </form>
       <Attachments value={attached} onChange={setAttached} />
       <p className="go">
-        <button className="solid" onClick={start} disabled={Boolean(working?.stage) || !chosen.length || !state.provider || blocked}>Đánh giá {chosen.length} doanh nghiệp</button>
-        <span className="quiet">{blocked ? 'Xác nhận nội dung được phép gửi ra ngoài để chạy.' : 'Tên doanh nghiệp được gửi tới Firecrawl và mô hình ngôn ngữ. Tốn khoảng ' + credits + ' credit Firecrawl.'}</span>
+        <button className="solid" onClick={start} disabled={Boolean(working?.stage || blocked) || !total || !state.provider}>Đánh giá {total} doanh nghiệp</button>
+        <span className="quiet">{blocked || `Tên doanh nghiệp được gửi tới ${recipients}. ${cost ? `Tìm thông tin tốn khoảng ${cost}.` : 'Chưa có khoá Firecrawl hoặc OpenAI nên không tìm được thông tin trên web.'}`}</span>
       </p>
+      {total > SEARCHED && <p className="notice">Bạn chọn {total} doanh nghiệp, app chỉ tìm thông tin trên web cho {SEARCHED} doanh nghiệp đầu{own.length > 0 && ', ưu tiên khách hàng của bạn'}. Bỏ bớt để doanh nghiệp nào cũng có nguồn.</p>}
       {working?.stage && <Working stage={working.stage} />}
       {working?.error && <p className="bad" role="alert">{working.error}</p>}
     </div>
@@ -77,8 +119,8 @@ export default function Companies() {
   if (!entry) {
     return (
       <div className="column">
-        <h2 className="answer">{listed.length ? `Xem giá ${lower(item.name)} tác động ra sao tới ${listed.length} doanh nghiệp này.` : `Chưa có doanh nghiệp nào gắn với ${lower(item.name)}.`}</h2>
-        <p className="support">{listed.length ? 'App tìm kết quả kinh doanh mới nhất, xếp loại từng doanh nghiệp và nêu điều cần kiểm tra khi cho vay.' : 'Thêm tên doanh nghiệp bạn muốn đánh giá.'}</p>
+        <h2 className="answer">{everyone ? `Xem giá ${lower(item.name)} tác động ra sao tới ${everyone} doanh nghiệp này.` : `Chưa có doanh nghiệp nào gắn với ${lower(item.name)}.`}</h2>
+        <p className="support">{everyone ? 'App tìm kết quả kinh doanh và tin mới nhất, xếp loại từng doanh nghiệp và nêu điều cần kiểm tra khi cho vay.' : 'Thêm tên doanh nghiệp bạn muốn đánh giá.'}</p>
         {!state.provider && <NeedKey>Phần đánh giá do mô hình ngôn ngữ viết.</NeedKey>}
         {form}
       </div>
@@ -98,12 +140,12 @@ export default function Companies() {
           <button className="soft" aria-expanded={again} onClick={() => setAgain(!again)}>Đánh giá lại</button>
         </p>
         {(again || working) && form}
-        {entry.warning && <p className="notice">{entry.warning} Báo cáo này thiếu nguồn từ web.</p>}
+        {entry.warning && <p className="notice">{entry.warning}</p>}
         {entry.skipped?.length > 0 && <p className="notice">Mô hình bỏ sót {entry.skipped.join(', ')}. Đánh giá lại với ít doanh nghiệp hơn.</p>}
 
         <div className="impacts">
           {Object.entries(IMPACT).map(([impact, title]) => {
-            const mine = report.companies.filter((c) => c.impact === impact)
+            const mine = report.companies.filter((c) => c.impact === impact).sort((a, b) => debtOf(b.name) - debtOf(a.name))
             return mine.length > 0 && (
               <section key={impact} data-impact={impact}>
                 <h3>{title}<span>{mine.length}</span></h3>
@@ -112,6 +154,7 @@ export default function Companies() {
                     <li key={c.name}>
                       <div>
                         <b>{c.name}</b>
+                        {debtOf(c.name) >= 0 && <small>Dư nợ {billions(debtOf(c.name))}</small>}
                         <label className="check"><input type="checkbox" checked={borrowers.includes(c.name)} onChange={(e) => toggle(borrowers, setBorrowers, c.name, e.target.checked)} />Đang vay</label>
                       </div>
                       <p>{c.text}<Cites numbers={c.sources} {...cite} /></p>
@@ -122,7 +165,7 @@ export default function Companies() {
               </section>
             )
           })}
-          <p className="quiet">Dấu Đang vay chỉ hiện trên màn hình này. App không lưu, không gửi đi và không ghi vào file Word.</p>
+          <p className="quiet">Dấu Đang vay và dư nợ chỉ hiện trên màn hình này. App không gửi đi và không ghi vào file Word.</p>
         </div>
 
         {report.scenarios.length > 0 && (

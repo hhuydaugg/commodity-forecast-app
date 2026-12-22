@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { get, wordUrl } from '#api'
 import { SIZES, useApp } from '../App.jsx'
 import { lower, moment } from '../format.js'
-import { Attachments, Choice, Cites, EMPTY_ATTACHMENTS, NeedKey, Points, Sources, withAttachments, Working } from '../parts/basics.jsx'
+import { Attachments, Choice, Cites, EMPTY_ATTACHMENTS, NeedKey, Points, searchCost, Sources, withAttachments, Working } from '../parts/basics.jsx'
 import Chat from '../parts/Chat.jsx'
 import Splitter from '../parts/Splitter.jsx'
 
@@ -31,6 +31,7 @@ export default function News() {
   const [active, setActive] = useState(null)
   const working = jobs[key]
   const report = entry?.report
+  const cost = searchCost(state.keys, (scope.vietnam && scope.world) ? 25 : 15, scope.vietnam + scope.world)
   const blocked = Boolean(attached.pdf || attached.note.trim()) && !attached.consent
 
   const start = async (e) => {
@@ -59,7 +60,7 @@ export default function News() {
       <Attachments value={attached} onChange={setAttached} />
       <p className="go">
         <button className="solid" disabled={Boolean(working?.stage) || !(scope.vietnam || scope.world) || blocked}>Tìm và tóm tắt tin</button>
-        <span className="quiet">{blocked ? 'Xác nhận nội dung được phép gửi ra ngoài để chạy.' : state.keys.FIRECRAWL_API_KEY.set ? 'Tốn khoảng 25 credit Firecrawl.' : 'Chưa có khoá Firecrawl nên chỉ lấy được tiêu đề từ Google News.'}</span>
+        <span className="quiet">{blocked ? 'Xác nhận nội dung được phép gửi ra ngoài để chạy.' : cost ? `Tìm tin tốn khoảng ${cost}.` : 'Chưa có khoá Firecrawl hoặc OpenAI nên chỉ lấy được tiêu đề từ Google News.'}</span>
       </p>
       {working?.stage && <Working stage={working.stage} />}
       {working?.error && <p className="bad" role="alert">{working.error}</p>}

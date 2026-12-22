@@ -16,6 +16,7 @@ class Point(BaseModel):
 
 
 class Driver(Point):
+    text: str = Field(description="Chuyện gì xảy ra, làm cung, cầu, tồn kho hoặc chi phí thay đổi thế nào, và là tạm thời hay kéo dài. Một đến ba câu, giữ nguyên số liệu và đơn vị trong nguồn")
     effect: Literal["tăng", "giảm", "chưa rõ"] = Field(description="Yếu tố này đẩy giá theo hướng nào")
 
 
@@ -24,11 +25,11 @@ class NewsReport(BaseModel):
     direction: Literal["tăng", "giảm", "đi ngang"] = Field(description="Hướng giá mà tin tức nghiêng về, phải khớp với câu kết luận ở headline")
     confidence: Literal["cao", "trung bình", "thấp"]
     confidence_reason: str = Field(description="Vì sao chọn mức tin cậy này, một câu")
-    drivers: list[Driver] = Field(description="Các yếu tố đang tác động giá")
+    drivers: list[Driver] = Field(description="Các yếu tố đang tác động giá, yếu tố mạnh nhất trước: cung, cầu, tồn kho, chính sách thương mại, thời tiết và mùa vụ, tỷ giá USD/VND, lãi suất, chi phí đầu vào, vận tải, địa chính trị")
     vietnam: list[Point] = Field(description="Cung cầu, sản lượng, xuất nhập khẩu, tồn kho tại Việt Nam")
     world: list[Point] = Field(description="Cung cầu, tồn kho, giá trên sàn quốc tế")
     outlook: list[Point] = Field(description="Dự báo hoặc nhận định của tổ chức được nêu tên trong nguồn")
-    watch: list[str] = Field(description="Sự kiện hoặc số liệu sắp tới cần theo dõi")
+    watch: list[str] = Field(description="Sự kiện hoặc số liệu sắp tới cần theo dõi, kèm kết quả nào sẽ làm kết luận ở headline sai")
     missing: str = Field(description="Thông tin quan trọng mà các nguồn không có")
 
 
@@ -42,9 +43,21 @@ RULES = """Quy tắc:
 
 # Chỉ dùng khi yêu cầu trả về theo khuôn: nhắc tới "trường sources" ở câu hỏi tự do thì mô hình trả về JSON.
 REPORT_RULES = f"""{RULES}
-- Mỗi ý phải ghi số thứ tự nguồn vào trường sources, không viết số nguồn trong câu chữ. Ý nào do bạn
-  suy luận thì để danh sách nguồn rỗng.
+- Mỗi ý phải ghi số thứ tự nguồn vào trường sources, không viết số nguồn trong câu chữ. Ý có số liệu lấy từ nguồn
+  thì bắt buộc có số nguồn, vì người đọc phải mở được bài gốc để kiểm tra. Ý nào do bạn
+  suy luận thì để danh sách nguồn rỗng và không viết thêm chữ "suy luận", ứng dụng tự ghi.
 - Mục nào nguồn không nói tới thì để danh sách rỗng, đừng viết cho đủ."""
+
+
+# Dùng cho mọi câu lệnh, nên không nhắc tới tên trường nào trong khuôn trả về.
+ECONOMICS = """Cách suy luận kinh tế:
+- Đi theo chuỗi nhân quả: sự kiện, rồi cung, cầu, tồn kho hoặc chi phí, rồi giá, rồi ai được lợi và ai chịu thiệt.
+  Mắt xích nào nguồn không nói thì viết rõ đó là suy luận.
+- Tách cú sốc cung với cú sốc cầu. Giá tăng vì thiếu hàng và giá tăng vì nhu cầu mạnh tác động khác nhau tới người mua.
+- Tách yếu tố tạm thời (thời tiết, mùa vụ, gián đoạn vận tải) với yếu tố kéo dài (công suất mới, chính sách, nhu cầu thay đổi).
+- Giá thế giới không chuyển hết sang giá trong nước. Xét tỷ giá USD/VND, thuế và hạn ngạch, cước vận tải, độ trễ và giá do Nhà nước điều hành.
+- Đối chiếu với phần giá gần đây nếu có. Tin nói một hướng mà giá đi hướng khác thì nêu ra và giải thích, đừng viết như giá đã đi theo tin.
+- Hai việc xảy ra cùng lúc chưa phải là nguyên nhân và kết quả. Nguồn trái ngược nhau thì nêu cả hai, đừng chọn một bên cho gọn."""
 
 
 def format_sources(items: list[dict]) -> str:
@@ -64,12 +77,17 @@ def format_extras(pdf_text: str = "", note: str = "") -> str:
     return "\n".join(parts)
 
 
-def analyze_news(name: str, items: list[dict], pdf_text: str = "", note: str = "") -> NewsReport:
+def analyze_news(name: str, items: list[dict], pdf_text: str = "", note: str = "", price_note: str = "") -> NewsReport:
     report = generate(
         f"""Bạn là chuyên viên phân tích hàng hoá của một ngân hàng Việt Nam. Đọc các nguồn dưới đây về
-mặt hàng "{name}" và tóm tắt cho đồng nghiệp ở bộ phận tín dụng.
+mặt hàng "{name}" và tóm tắt cho đồng nghiệp ở bộ phận tín dụng. Họ cần biết giá đang bị kéo bởi điều gì và điều đó kéo dài bao lâu,
+để ước lượng chi phí đầu vào và doanh thu của khách hàng vay vốn.
+
+{ECONOMICS}
 
 {REPORT_RULES}
+
+{price_note}
 
 {format_sources(items)}
 {format_extras(pdf_text, note)}""",

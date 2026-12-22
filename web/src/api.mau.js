@@ -91,9 +91,10 @@ const entry = (report) => ({ report, sources, warning: '', error: '', skipped: [
 const state = {
   version: 'bản xem thử, dữ liệu mẫu',
   commodities: Object.entries(NAMES).map(([id, [name, unit]]) => ({
-    id, name, unit, contract: 'Giá mẫu tự sinh', yahoo: market[id] ? 'MAU' : null, custom: false, uploaded: false, own_companies: '',
+    id, name, unit, contract: 'Giá mẫu tự sinh', yahoo: market[id] ? 'MAU' : null, custom: false, uploaded: false, own_companies: '', customers: [],
     industries: [{ nganh: 'Ngành mẫu', doanh_nghiep: COMPANIES }],
   })),
+  customers: { count: 0, time: null },
   horizons: HORIZONS,
   keys: Object.fromEntries([['OPENAI_API_KEY', 'OpenAI'], ['GEMINI_API_KEY', 'Google Gemini'], ['QWEN_API_KEY', 'Qwen'], ['FIRECRAWL_API_KEY', 'Firecrawl']].map(([k, label]) => [k, { label, set: true }])),
   providers: [{ id: 'openai', label: 'OpenAI', model: 'mẫu', ready: true }], provider: 'openai',
@@ -124,4 +125,5 @@ export async function job(url, body, onStage) {
   if (url.startsWith('/api/forecast')) return forecast(url.split('/').at(-1))
   return entry(url.startsWith('/api/news') ? news : companies)
 }
+export const templateUrl = '#'
 export const wordUrl = () => '#'

@@ -3,7 +3,7 @@
 import re
 
 from config import COMMODITY_MAP
-from core import storage
+from core import customers, storage
 from core.commodity_mapping import industries_for
 from core.data_loader import load_market, saved_market, with_older_prices
 
@@ -19,7 +19,7 @@ def all_prices(saved_only: bool = False) -> dict:
     market = saved_market(tickers)
     if not saved_only:
         try:
-            market = load_market(tickers)
+            market = {**market, **load_market(tickers)}  # Yahoo đôi khi bỏ sót một mã, dùng lại giá đã lưu của mã đó
         except ConnectionError:
             if not market:
                 raise
@@ -75,6 +75,7 @@ def remove_commodity(cid: str) -> None:
         storage.remove(kind, cid)
     for kind in ("news", "companies"):
         storage.remove("chats", f"{kind}_{cid}")
+    customers.forget_commodity(cid)
 
 
 def related_industries(cid: str) -> list[dict]:

@@ -132,3 +132,10 @@ def test_single_short_series_still_works():
     """Khi Yahoo lỗi và chỉ có một file tải lên dài hơn mức tối thiểu."""
     r = run(random_walk(410), others=0)
     assert len(r.path(ENSEMBLE, 60)) == 60 and r.metrics(ENSEMBLE, 60)["n"] > 0
+
+
+def test_price_note_states_the_real_direction():
+    from core.forecast_service import price_note
+    prices = pd.DataFrame({"date": pd.date_range("2026-01-01", periods=120), "close": [100.0] * 60 + [80.0] * 60})
+    note = price_note(prices, "cent/giạ", "Ngô, CBOT")
+    assert "Giá ngày 30/04/2026: 80,00 cent/giạ" in note and "1 tháng qua 0,0%, 3 tháng qua −20,0%" in note and "1 năm" not in note

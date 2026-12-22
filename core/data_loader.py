@@ -16,6 +16,7 @@ from core.cache import ttl_cache
 (CACHE_DIR / "yfinance").mkdir(parents=True, exist_ok=True)
 yf.set_tz_cache_location(str(CACHE_DIR / "yfinance"))
 
+CANNOT_OPEN = "Không mở được file này. Lưu lại thành Excel (.xlsx) không đặt mật khẩu hoặc CSV UTF-8 rồi tải lên lần nữa."
 COLUMN_ALIASES = {
     "date": ("date", "ngày", "ngay", "timestamp"),
     "close": ("close", "price", "giá", "gia", "value", "đóng cửa", "giá đóng cửa", "lần cuối"),
@@ -76,13 +77,13 @@ def read_upload(file) -> tuple[pd.DataFrame, int]:
     sep = ","
     try:
         if file.name.lower().endswith(".csv"):
-            text = _decode(file.read())
+            text = decode(file.read())
             sep = max(",;\t", key=text.lstrip().splitlines()[0].count)
             df = pd.read_csv(io.StringIO(text), sep=sep, dtype=str)
         else:
             df = pd.read_excel(file)
     except Exception as e:  # mỗi thư viện đọc file ném một loại lỗi riêng
-        raise ValueError("Không mở được file này. Lưu lại thành Excel (.xlsx) hoặc CSV UTF-8 rồi tải lên lần nữa.") from e
+        raise ValueError(CANNOT_OPEN) from e
     out = standardize(df, semicolon=sep == ";")
     if out.empty:
         raise ValueError("Không đọc được dòng nào có đủ ngày và giá.")
@@ -106,7 +107,7 @@ def standardize(df: pd.DataFrame, semicolon: bool = False) -> pd.DataFrame:
     return out.dropna(subset=["date", "close"]).sort_values("date", kind="stable").reset_index(drop=True)
 
 
-def _decode(raw: bytes) -> str:
+def decode(raw: bytes) -> str:
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
     try:
@@ -147,6 +148,11 @@ def _decimal_mark(texts: pd.Series, vietnamese: bool) -> str:
         if texts.map(lambda v: re.fullmatch(sure, v) is not None).any():
             return decimal
     return "," if vietnamese else "."
+
+
+def to_numbers(raw: pd.Series, vietnamese: bool) -> pd.Series:
+    """Đọc một cột số lẫn chữ; không đọc được thì là NaN."""
+    return _read_numbers(raw, _decimal_mark(raw[raw.map(_is_text)].map(_no_spaces), vietnamese))
 
 
 def _read_numbers(raw: pd.Series, decimal: str) -> pd.Series:

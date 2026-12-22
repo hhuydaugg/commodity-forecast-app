@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from config import USER_DIR
 
-KINDS = ("news", "companies", "chats", "custom_commodities", "custom_enterprises", "uploads")
+KINDS = ("news", "companies", "chats", "custom_commodities", "custom_enterprises", "uploads", "customers")
 SAVED_DIR = USER_DIR / "saved"
 _lock = RLock()
 

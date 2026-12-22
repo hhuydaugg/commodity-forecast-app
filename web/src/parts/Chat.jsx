@@ -3,7 +3,7 @@ import { useApp } from '../App.jsx'
 import { Working } from './basics.jsx'
 
 export default function Chat({ kind, entry }) {
-  const { item, run, jobs, setResult } = useApp()
+  const { item, state, run, jobs, setResult } = useApp()
   const [question, setQuestion] = useState('')
   const [web, setWeb] = useState(false)
   const key = `chat-${kind}-${item.id}`
@@ -32,7 +32,7 @@ export default function Chat({ kind, entry }) {
         <input value={question} onChange={(e) => setQuestion(e.target.value)} aria-label="Câu hỏi" placeholder="Ví dụ: giá tăng 10% thì nhóm nào chịu thiệt nhất?" />
         <button className="solid" disabled={!question.trim() || Boolean(working?.stage)}>Gửi câu hỏi</button>
       </form>
-      <label className="check"><input type="checkbox" checked={web} onChange={(e) => setWeb(e.target.checked)} />Tìm thêm trên web, tốn tối đa 7 credit Firecrawl</label>
+      <label className="check"><input type="checkbox" checked={web} onChange={(e) => setWeb(e.target.checked)} />Tìm thêm trên web, tốn {state.keys.FIRECRAWL_API_KEY.set || !state.keys.OPENAI_API_KEY.set ? 'tối đa 7 credit Firecrawl' : 'khoảng 0,07 USD OpenAI'}</label>
     </section>
   )
 }

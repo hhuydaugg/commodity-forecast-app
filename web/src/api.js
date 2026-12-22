@@ -42,4 +42,5 @@ export async function job(url, body, onStage) {
   }
 }
 
+export const templateUrl = '/api/customers/template'
 export const wordUrl = (kind, cid) => `/api/word/${kind}/${cid}`

@@ -20,7 +20,7 @@ def api_key(env_name: str) -> str:
     sealed = _read(KEYS_FILE).get(env_name)
     if sealed:
         try:
-            return _dpapi(base64.b64decode(sealed), protect=False).decode()
+            return unseal(sealed)
         except (OSError, ValueError):
             pass  # file chép từ máy khác thì Windows không giải mã được
     return os.getenv(env_name, "")
@@ -31,8 +31,17 @@ def set_api_key(env_name: str, value: str) -> None:
     keys = _read(KEYS_FILE)
     keys.pop(env_name, None)
     if value.strip():
-        keys[env_name] = base64.b64encode(_dpapi(value.strip().encode(), protect=True)).decode()
+        keys[env_name] = seal(value.strip())
     _write(KEYS_FILE, keys)
+
+
+def seal(text: str) -> str:
+    """Mã hoá bằng Windows để chỉ tài khoản này trên máy này đọc được."""
+    return base64.b64encode(_dpapi(text.encode(), protect=True)).decode()
+
+
+def unseal(sealed: str) -> str:
+    return _dpapi(base64.b64decode(sealed), protect=False).decode()
 
 
 def check_api_key(env_name: str, value: str) -> str:

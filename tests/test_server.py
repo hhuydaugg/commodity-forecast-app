@@ -13,7 +13,7 @@ import server
 from agents.analysis_agent import IndustryReport
 from agents.news_agent import REPORT_RULES, RULES, NewsReport
 from config import COMMODITY_MAP
-from core import custom_commodity, data_loader, settings, storage, word
+from core import chat, custom_commodity, data_loader, settings, storage, word
 
 POINT = {"text": "Tồn kho giảm 5%", "sources": [1]}
 SOURCES = [{"title": "Tin thép", "url": "https://cafef.vn/a", "source": "cafef.vn", "date": "20/12/2026", "text": "nội dung"}]
@@ -60,6 +60,13 @@ def test_offline_uses_the_last_saved_prices(client, monkeypatch):
     client.get("/api/market")
     monkeypatch.setattr(data_loader, "_download", lambda *a: {})
     assert "steel" in client.get("/api/market?reload=true").json()
+
+
+def test_a_ticker_yahoo_skips_keeps_its_saved_prices(client, monkeypatch):
+    client.get("/api/market")
+    real = data_loader._download
+    monkeypatch.setattr(data_loader, "_download", lambda tickers, period: {t: p for t, p in real(tickers, period).items() if t != "UFV=F"})
+    assert "urea" in client.get("/api/market?reload=true").json()
 
 
 def test_forecast_is_packed_and_reused(client):
@@ -188,3 +195,15 @@ def test_older_prices_failing_to_load_keeps_recent_ones(monkeypatch):
 def test_chat_rules_do_not_mention_report_fields():
     """Nhắc tới trường dữ liệu trong câu hỏi tự do làm mô hình trả lời bằng JSON."""
     assert "sources" not in RULES and REPORT_RULES.startswith(RULES)
+
+
+@pytest.mark.parametrize("firecrawl_key, used", [("fc-x", "firecrawl"), ("", "openai")])
+def test_web_questions_work_with_either_search_key(monkeypatch, firecrawl_key, used):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-x")
+    monkeypatch.setenv("FIRECRAWL_API_KEY", firecrawl_key)
+    storage.save("news", "steel", {"report": NEWS, "sources": [], "time": datetime.now()})
+    called = []
+    monkeypatch.setattr(chat, "firecrawl", lambda *a, **k: called.append("firecrawl") or SOURCES)
+    monkeypatch.setattr(chat, "openai_search", lambda *a: called.append("openai") or SOURCES)
+    monkeypatch.setattr(chat, "generate", lambda prompt: "trả lời")
+    assert chat.ask("news", "steel", "Vì sao?", True)[-1]["found"] == SOURCES and called == [used]

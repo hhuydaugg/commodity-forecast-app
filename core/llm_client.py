@@ -26,7 +26,7 @@ def generate(prompt: str, schema: Optional[type[T]] = None) -> T | str:
     try:
         text = call(api_key(info["key"]), info["model"], prompt, schema)
     except Exception as e:  # mỗi SDK có một cây lỗi riêng
-        raise LLMError(f"{info['label']} ({info['model']}) báo lỗi: {_short(e)}") from e
+        raise LLMError(f"{info['label']} ({info['model']}) báo lỗi: {short(e)}") from e
     if not text:
         raise LLMError(f"{info['label']} không trả về nội dung. Thử lại hoặc đổi nhà cung cấp.")
     if schema is None:
@@ -73,5 +73,5 @@ def _qwen(key: str, model: str, prompt: str, schema) -> str:
     return reply.choices[0].message.content
 
 
-def _short(e: Exception) -> str:
+def short(e: Exception) -> str:
     return str(e).splitlines()[0][:200] if str(e) else type(e).__name__

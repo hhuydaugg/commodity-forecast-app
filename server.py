@@ -22,16 +22,17 @@ from pydantic import BaseModel
 from agents.analysis_agent import analyze_industry, missing_companies, search_companies
 from agents.news_agent import analyze_news, read_pdf
 from config import APP_DIR, HORIZONS, LLM_PROVIDERS, USER_DIR, VERSION
-from core import chat, settings, storage, word
+from core import chat, customers, settings, storage, word
 from core.custom_commodity import add_commodity, all_prices, commodities, related_industries, remove_commodity
 from core.data_loader import load_market, read_upload
-from core.forecast_service import forecast, forecast_note
+from core.forecast_service import forecast, forecast_note, price_note
 from core.llm_client import LLMError
 from core.search import SearchError, rank, search_news
 from models import foundation
 
 KNOWN_ERRORS = (ValueError, ConnectionError, LLMError, SearchError)
 HISTORY_DAYS = 1300  # khoảng 5 năm giao dịch
+MAX_SOURCES = 60  # mỗi bài dài tới 3.000 ký tự, nhiều hơn thì mô hình đọc chậm và dễ bỏ sót doanh nghiệp
 COOKIE = "phien"
 Upload = Annotated[UploadFile | None, File()]
 
@@ -71,14 +72,17 @@ def create_app(token: str) -> FastAPI:
     @app.get("/api/state")
     def state():
         custom, uploads = storage.items("custom_commodities"), storage.items("uploads")
+        mine = customers.load()
         return {
             "version": VERSION,
             "commodities": [
                 {"id": c, "name": i["name"], "unit": i["unit"], "contract": i["contract"], "yahoo": i["yahoo"],
                  "custom": c in custom, "uploaded": c in uploads,
-                 "industries": related_industries(c), "own_companies": storage.items("custom_enterprises").get(c, "")}
+                 "industries": related_industries(c), "own_companies": storage.items("custom_enterprises").get(c, ""),
+                 "customers": _customers(mine["rows"], c)}
                 for c, i in commodities().items()
             ],
+            "customers": {"count": len({r["name"] for r in mine["rows"]}), "time": mine["time"]},
             "horizons": {str(h): label for h, label in HORIZONS.items()},
             "keys": {k: {"label": label, "set": bool(settings.api_key(k))} for k, label in settings.KEY_NAMES.items()},
             "providers": [{"id": p, "label": i["label"], "model": i["model"], "ready": bool(settings.api_key(i["key"]))}
@@ -152,6 +156,31 @@ def create_app(token: str) -> FastAPI:
         storage.save("custom_enterprises", cid, text)
         return state()
 
+    @app.get("/api/customers/template")
+    def customer_template():
+        return Response(customers.template(commodities()), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('Mẫu khách hàng doanh nghiệp.xlsx')}"})
+
+    @app.post("/api/customers")
+    def upload_customers(file: UploadFile, save: Annotated[bool, Form()] = False):
+        """Đọc thử file khách hàng để người dùng xem lại; `save` thì thay danh sách cũ."""
+        found = customers.read_customers(_Named(file), commodities())
+        rows = found.pop("rows")
+        if save:
+            if not rows:
+                raise ValueError("Không có dòng nào dùng được nên danh sách cũ được giữ nguyên.")
+            customers.save(rows)
+            return state()
+        owing = max((r for r in rows if r["debt"] is not None), key=lambda r: r["debt"], default=None)
+        return {**found, "rows": len(rows), "count": len({r["name"] for r in rows}),
+                "commodities": [[info["name"], n] for c, info in commodities().items() if (n := sum(r["cid"] == c for r in rows))],
+                "largest": owing and {"name": owing["name"], "debt": owing["debt"]}}
+
+    @app.delete("/api/customers")
+    def delete_customers():
+        customers.clear()
+        return state()
+
     @app.post("/api/prices/{cid}")
     def upload_prices(cid: str, file: UploadFile, save: Annotated[bool, Form()] = False):
         """Đọc thử file giá để người dùng xem lại; `save` thì dùng luôn."""
@@ -200,7 +229,7 @@ def create_app(token: str) -> FastAPI:
             if settings.current_provider():
                 report(f"Đang đọc {len(found)} bài và viết tóm tắt, có thể mất một phút")
                 try:
-                    summary = analyze_news(info["name"], found, pdf_text, note)
+                    summary = analyze_news(info["name"], found, pdf_text, note, _recent_price(cid))
                 except LLMError as e:
                     error = str(e)  # vẫn giữ danh sách tin đã tìm được
             storage.save("news", cid, {"report": summary, "sources": found, "warning": warning, "error": error, "time": datetime.now()})
@@ -209,10 +238,15 @@ def create_app(token: str) -> FastAPI:
         return stream(job)
 
     @app.post("/api/companies/{cid}")
-    def run_companies(cid: str, chosen: Annotated[str, Form()], note: Annotated[str, Form()] = "", consent: Annotated[bool, Form()] = False, pdf: Upload = None):
+    def run_companies(cid: str, chosen: Annotated[str, Form()], own: Annotated[str, Form()] = "[]", own_consent: Annotated[bool, Form()] = False, note: Annotated[str, Form()] = "", consent: Annotated[bool, Form()] = False, pdf: Upload = None):
         info = known_commodity(cid, full=True)
-        names = [n.strip() for n in json.loads(chosen) if n.strip()]
-        if not names:
+        wanted = set(json.loads(own))
+        mine = [r for r in customers.load()["rows"] if r["cid"] == cid and r["name"] in wanted]
+        if mine and not own_consent:
+            raise ValueError("Xác nhận tên khách hàng được phép gửi ra ngoài rồi chạy lại.")
+        # Khách hàng đứng riêng một nhóm có vai trò mua hay bán, nên bỏ tên trùng ở danh mục có sẵn.
+        names = [n.strip() for n in json.loads(chosen) if n.strip() and n.strip() not in {r["name"] for r in mine}]
+        if not names and not mine:
             raise ValueError("Chọn ít nhất một doanh nghiệp.")
         pdf_text = attachments(pdf, note, consent)
 
@@ -221,17 +255,17 @@ def create_app(token: str) -> FastAPI:
             known_names = {e for i in listed for e in i["doanh_nghiep"]}
             picked = [{"nganh": i["nganh"], "doanh_nghiep": [e for e in i["doanh_nghiep"] if e in names]} for i in listed]
             picked.append({"nganh": "Doanh nghiệp được thêm", "doanh_nghiep": [n for n in names if n not in known_names]})
-            picked = [i for i in picked if i["doanh_nghiep"]]
-            report("Đang tìm thông tin ngành và doanh nghiệp")
+            picked = customers.as_industries(mine, info["name"]) + [i for i in picked if i["doanh_nghiep"]]
+            report("Đang tìm kết quả kinh doanh và tin mới nhất về doanh nghiệp")
             found, warning = search_companies(info["name"], picked)
-            sources = rank(found + storage.items("news").get(cid, {}).get("sources", []))
+            news = storage.items("news").get(cid, {}).get("sources", [])
+            sources = rank(found + news[:max(0, MAX_SOURCES - len(found))])
             try:
-                kind = "file giá người dùng tải lên" if cid in storage.items("uploads") else f"{info['contract']}; giá sàn quốc tế, không phải giá mua bán tại Việt Nam"
-                outlook = forecast_note(forecast(cid, report), info["unit"], kind)
+                outlook = forecast_note(forecast(cid, report))
             except (KeyError, ValueError, ConnectionError):
                 outlook = ""  # không có giá thì báo cáo vẫn viết được, chỉ thiếu phần dự báo
-            report(f"Đang đánh giá {len(names)} doanh nghiệp, có thể mất hai phút")
-            result = analyze_industry(info["name"], picked, sources, outlook, pdf_text, note)
+            report(f"Đang đánh giá {len(names) + len(mine)} doanh nghiệp, có thể mất hai phút")
+            result = analyze_industry(info["name"], picked, sources, f"{_recent_price(cid)}\n\n{outlook}", pdf_text, note)
             storage.save("companies", cid, {"report": result, "sources": sources, "warning": warning,
                                             "skipped": missing_companies(result, picked), "time": datetime.now()})
             storage.remove("chats", f"companies_{cid}")
@@ -270,7 +304,7 @@ UNEXPECTED = f"Có lỗi không mong đợi. Chi tiết nằm trong file {Path('
 
 
 class _Named:
-    """Đưa file của FastAPI về dạng read_upload cần: có name và read()."""
+    """Đưa file của FastAPI về dạng các hàm đọc file cần: có name và read()."""
 
     def __init__(self, upload: UploadFile):
         self.name, self._file = upload.filename or "", upload.file
@@ -317,6 +351,13 @@ def attachments(pdf: UploadFile | None, note: str, consent: bool) -> str:
     return read_pdf(pdf.file) if pdf else ""
 
 
+def _recent_price(cid: str) -> str:
+    """Diễn biến giá đã lưu trên máy, dạng chữ cho câu lệnh; rỗng nếu mặt hàng chưa có giá."""
+    info, prices = known_commodity(cid, full=True), all_prices(saved_only=True).get(cid)
+    source = "file giá người dùng tải lên" if cid in storage.items("uploads") else f"{info['contract']}; giá sàn quốc tế, không phải giá mua bán tại Việt Nam"
+    return "" if prices is None else price_note(prices, info["unit"], source)
+
+
 def _entry(kind: str, cid: str) -> dict:
     """Báo cáo đã lưu, bỏ nội dung bài gốc cho nhẹ."""
     entry = storage.items(kind).get(cid) if kind in ("news", "companies") else None
@@ -327,6 +368,12 @@ def _entry(kind: str, cid: str) -> dict:
         "report": entry["report"].model_dump() if isinstance(entry["report"], BaseModel) else None,
         "chat": _chat(storage.items("chats").get(f"{kind}_{cid}", [])),
     }
+
+
+def _customers(rows: list[dict], cid: str) -> list[dict]:
+    """Khách hàng của một mặt hàng, dư nợ lớn trước. Mã số thuế không cần cho giao diện nên không gửi."""
+    mine = sorted((r for r in rows if r["cid"] == cid), key=lambda r: -1 if r["debt"] is None else r["debt"], reverse=True)
+    return [{"name": r["name"], "role": customers.ROLES[r["role"]], "industry": r["industry"], "debt": r["debt"]} for r in mine]
 
 
 def _sources(items: list[dict]) -> list[dict]:

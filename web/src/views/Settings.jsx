@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { post, remove } from '#api'
 import { useApp } from '../App.jsx'
 import { KeyForm } from '../parts/basics.jsx'
+import CustomerFile from '../parts/CustomerFile.jsx'
 
 const LIGHT = 'Dự báo dùng ba mô hình nhẹ: Ridge, ElasticNet và LightGBM. Khi thử trên 4 năm qua, sai số giảm 2,2% so với cách đoán giá không đổi; có Chronos-3 thì giảm 2,7%.'
 const CHRONOS = {
@@ -39,9 +40,9 @@ export default function Settings() {
         {error && <p className="bad" role="alert">{error}</p>}
         <section>
           <h2>Khoá API</h2>
-          <p>Bảng giá và dự báo không cần khoá. Tin tức và doanh nghiệp cần Firecrawl để tìm bài, cùng một trong ba mô hình ngôn ngữ để viết báo cáo. Khoá được Windows mã hoá và chỉ lưu trên máy này.</p>
+          <p>Bảng giá và dự báo không cần khoá. Tin tức và doanh nghiệp cần Firecrawl hoặc OpenAI để tìm bài, cùng một trong ba mô hình ngôn ngữ để viết báo cáo. Có cả Firecrawl và OpenAI thì app tìm bằng cả hai. Khoá được Windows mã hoá và chỉ lưu trên máy này.</p>
           <KeyForm name="FIRECRAWL_API_KEY" purpose="Tìm tin và đọc nội dung bài." />
-          <KeyForm name="OPENAI_API_KEY" purpose="Viết báo cáo, nhanh nhất khi thử." />
+          <KeyForm name="OPENAI_API_KEY" purpose="Viết báo cáo và tìm tin mới trên web. Có khoá này là đủ dùng." />
           <KeyForm name="GEMINI_API_KEY" purpose="Viết báo cáo, thường chậm hơn OpenAI." />
           <KeyForm name="QWEN_API_KEY" purpose="Viết báo cáo. App không thử được khoá này khi lưu." />
           {ready.length > 1 && (
@@ -77,6 +78,7 @@ export default function Settings() {
             </ul>
           )}
         </section>
+        <CustomerFile />
         <section>
           <h2>Doanh nghiệp liên quan</h2>
           <p>Thêm doanh nghiệp vào danh mục có sẵn của từng mặt hàng.</p>

@@ -13,6 +13,8 @@ export function pct(x, sign = false) {
   return `${x < 0 ? '−' : sign ? '+' : ''}${text}%`
 }
 
+export const billions = (x) => `${x.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tỷ đồng`
+
 export const day = (iso) => iso.slice(0, 10).split('-').reverse().join('/')
 export const moment = (iso) => `${iso.slice(11, 16)} ngày ${day(iso)}`
 export const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1)

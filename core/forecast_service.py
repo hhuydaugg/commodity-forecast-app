@@ -97,10 +97,20 @@ def _round(values: pd.Series) -> list[float]:
     return [float(f"{v:.6g}") for v in np.asarray(values, float)]
 
 
-def forecast_note(data: dict, unit: str, source: str) -> str:
+def price_note(prices: pd.DataFrame, unit: str, source: str) -> str:
+    """Giá gần đây để đưa vào câu lệnh; thiếu nó thì mô hình ngôn ngữ dễ kết luận ngược với diễn biến thật."""
+    last, moves = prices.iloc[-1], []
+    for label, days in (("1 tháng", 30), ("3 tháng", 91), ("1 năm", 365)):
+        before = prices[prices["date"] < last["date"] - pd.Timedelta(days=days)]
+        if len(before):
+            moves.append(f"{label} qua {pct(last['close'] / before['close'].iloc[-1] - 1)}")
+    return (f"Giá gần đây (số liệu của ứng dụng, không đánh số trích dẫn):\nLoại giá: {source}. "
+            f"Giá ngày {last['date']:%d/%m/%Y}: {num(last['close'])} {unit}. Thay đổi: {', '.join(moves) or 'chưa đủ dữ liệu'}.")
+
+
+def forecast_note(data: dict) -> str:
     """Tóm tắt dự báo để đưa vào câu lệnh cho mô hình ngôn ngữ."""
-    last = pd.Timestamp(data["last_date"])
-    lines = [f"Loại giá: {source}. Giá ngày {last:%d/%m/%Y}: {num(data['last_price'])} {unit}."]
+    lines = []
     path = data["paths"][data["main"]]
     for h in (20, 60):
         m = data["horizons"][str(h)]["models"][data["main"]]
