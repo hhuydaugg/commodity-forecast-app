@@ -1,5 +1,5 @@
 ﻿; Trình cài đặt. Chạy bằng packaging/build.ps1 sau khi PyInstaller xong.
-#define Version "2.0.0"
+#define Version "2.1.0"
 
 [Setup]
 AppId={{6E0C3A52-7B0F-4B7E-9E57-2D8B61A4C9F1}
@@ -20,7 +20,8 @@ SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\GiaHangHoa.exe
 VersionInfoVersion={#Version}
 OutputDir=dist
-OutputBaseFilename=GiaHangHoa-{#Version}-cai-dat
+; Không kèm số phiên bản để link tải trong README luôn trỏ tới bản mới nhất.
+OutputBaseFilename=GiaHangHoa-cai-dat
 Compression=lzma2/normal
 LZMANumBlockThreads=2
 SolidCompression=no

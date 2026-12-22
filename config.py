@@ -7,7 +7,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 APP_NAME = "Giá hàng hoá"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 APP_DIR = Path(__file__).parent  # file đi kèm app; trong bản đóng gói cũng là thư mục chứa mã
 DATA_DIR = APP_DIR / "data"
 

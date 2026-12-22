@@ -2,11 +2,15 @@
 
 Phần mềm Windows cho chuyên viên ngân hàng: xem giá 12 mặt hàng, dự báo giá, đọc tin và đánh giá doanh nghiệp chịu tác động.
 
+### [⬇ Tải bộ cài cho Windows](https://github.com/hhuydaugg/commodity-forecast-app/releases/latest/download/GiaHangHoa-cai-dat.exe)
+
+390 MB, cần Windows 10 bản 1903 trở lên. [Xem các phiên bản](https://github.com/hhuydaugg/commodity-forecast-app/releases)
+
 ![Màn hình dự báo giá dầu: câu kết luận, biểu đồ giá một năm kèm khoảng dự báo 3 tháng tới, và lý do của dự báo](docs/anh/du-bao.png)
 
 ## Cài đặt cho người dùng
 
-1. Chạy `GiaHangHoa-2.0.0-cai-dat.exe` (390 MB). Không cần quyền quản trị, chọn được thư mục và ổ đĩa. Cần Windows 10 bản 1903 trở lên.
+1. Tải `GiaHangHoa-cai-dat.exe` ở link trên rồi chạy. Không cần quyền quản trị, chọn được thư mục và ổ đĩa.
 2. Mở app. Bảng giá và dự báo dùng được ngay. App tự nhận biết máy: có card đồ hoạ rời từ 2 GB bộ nhớ thì dùng thêm Chronos-3, không có thì dùng ba mô hình nhẹ.
 3. Muốn có tin tức và đánh giá doanh nghiệp thì vào **Cài đặt**, nhập khoá OpenAI là đủ để tìm tin và viết báo cáo. Có thêm khoá Firecrawl thì app tìm bằng cả hai. Dùng Gemini hoặc Qwen để viết thì cần khoá Firecrawl để tìm tin. App thử khoá trước khi lưu (trừ Qwen).
 
