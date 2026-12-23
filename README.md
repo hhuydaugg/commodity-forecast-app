@@ -6,7 +6,9 @@ Phần mềm Windows cho chuyên viên ngân hàng: xem giá 12 mặt hàng, d�
 
 390 MB, cần Windows 10 bản 1903 trở lên. [Xem các phiên bản](https://github.com/hhuydaugg/commodity-forecast-app/releases)
 
-![Màn hình dự báo giá dầu: câu kết luận, biểu đồ giá một năm kèm khoảng dự báo 3 tháng tới, và lý do của dự báo](docs/anh/du-bao.png)
+![Màn hình dự báo giá thịt heo: câu kết luận, biểu đồ giá một năm kèm khoảng dự báo 3 tháng tới, và lý do của dự báo](docs/anh/du-bao.png)
+
+Ảnh trong trang này chụp từ app chạy thật ngày 23/12/2026.
 
 ## Cài đặt cho người dùng
 
@@ -30,21 +32,29 @@ Dữ liệu người dùng nằm trong thư mục `du-lieu` cạnh file chạy: 
 
 Kéo các thanh giữa hai khung hoặc dưới biểu đồ để đổi kích thước, nhấp đúp để về mặc định. App nhớ kích thước cho lần sau.
 
-**Kiểm tra chất lượng dự báo.** Mỗi mặt hàng có kết quả chạy thử trên 4 năm qua, so với cách đoán giá không đổi.
+**Kiểm tra chất lượng dự báo.** Mỗi mặt hàng có kết quả chạy thử trên 4 năm qua, so với cách đoán giá không đổi. Khi mô hình chưa hơn rõ rệt, app nói thẳng, như với thép ở kỳ hạn 3 tháng.
 
-![Màn hình chạy thử của xăng RBOB: đường giá thực tế, đường đã dự báo trước đó 3 tháng, và bảng so sánh các mô hình](docs/anh/chay-thu.png)
+![Màn hình chạy thử của thép HRC: đường giá thực tế, đường đã dự báo trước đó 3 tháng, và bảng so sánh các mô hình](docs/anh/chay-thu.png)
 
 **Đọc tin có nguồn.** Mỗi ý ghi số nguồn, bấm vào số để tìm bài gốc.
 
 ![Màn hình tin tức thép: kết luận, yếu tố đẩy giá tăng và giảm có số nguồn, danh sách bài gốc ở bên phải](docs/anh/tin-tuc.png)
 
-**Xếp loại doanh nghiệp.** Chia theo mức tác động, kèm điều cần kiểm tra. Tên và số liệu doanh nghiệp trong ảnh là minh hoạ.
+**Xếp loại doanh nghiệp.** Chia theo mức tác động, kèm điều cần kiểm tra. Bấm số nguồn thì bài gốc được tô ở cột bên phải.
 
-![Màn hình doanh nghiệp: các công ty minh hoạ được xếp vào nhóm rủi ro, cần theo dõi và hưởng lợi](docs/anh/doanh-nghiep.png)
+![Màn hình doanh nghiệp ngành thép: Hòa Bình và Hoa Sen kèm số liệu quý gần nhất, nguồn số 22 đang được tô](docs/anh/doanh-nghiep.png)
+
+![Màn hình doanh nghiệp ngành thịt heo: Masan MEATLife, Vissan và Dabaco kèm số liệu, nguồn số 19 đang được tô](docs/anh/doanh-nghiep-heo.png)
+
+Hai báo cáo trên do mô hình ngôn ngữ viết từ báo chí công khai. Xếp loại chỉ nói về tác động của giá hàng hoá, không phải xếp hạng tín dụng hay khuyến nghị đầu tư, và tên công ty có trong ảnh không có nghĩa công ty đó là khách hàng của ai.
 
 ## Nhập khách hàng từ file
 
 Vào **Cài đặt**, mục **Khách hàng của bạn**, bấm **Tải file mẫu** rồi điền và chọn lại file đó. App nhận Excel (.xlsx) và CSV. Mỗi dòng là một khách hàng với một mặt hàng.
+
+![Màn hình nhập khách hàng: đọc được 4 khách hàng, 2 dòng sai được nêu theo số dòng trong Excel](docs/anh/nhap-khach-hang.png)
+
+Tên và dư nợ trong ảnh này là minh hoạ.
 
 | Cột | Bắt buộc | Cách ghi |
 |---|---|---|
