@@ -62,7 +62,7 @@ class IndustryReport(BaseModel):
 def search_companies(name: str, industries: list[dict]) -> tuple[list[dict], str]:
     """Tìm kết quả kinh doanh và tin mới nhất về ngành và doanh nghiệp. Trả về (nguồn, ghi chú khi có lượt tìm lỗi)."""
     # Tên ngắn -> tên đầy đủ. Bỏ mã trong ngoặc và loại hình công ty: câu dài hơn thì Firecrawl gần như không trả kết quả.
-    names = {LEGAL_FORM.sub("", re.sub(r"\s*\(.*?\)", "", d)): d for i in industries for d in i["doanh_nghiep"]}
+    names = {LEGAL_FORM.sub("", _bare(d)): d for i in industries for d in i["doanh_nghiep"]}
     groups = [list(names)[i:i + 3] for i in range(0, len(names), 3)][:MAX_COMPANY_SEARCHES]
     jobs = []
     if api_key(FIRECRAWL_KEY) or not openai_ready():  # thiếu cả hai khoá thì để Firecrawl nói cách thêm khoá
@@ -110,6 +110,11 @@ Danh sách ngành và doanh nghiệp:
 
 def missing_companies(report: IndustryReport, industries: list[dict]) -> list[str]:
     """Doanh nghiệp có trong danh sách nhưng mô hình bỏ sót, để báo ra thay vì im lặng."""
-    done = {c.name.strip().lower() for c in report.companies}
+    done = {_bare(c.name).lower() for c in report.companies}
     names = dict.fromkeys(e for i in industries for e in i["doanh_nghiep"])
-    return [n for n in names if n.lower() not in done]
+    return [n for n in names if _bare(n).lower() not in done]
+
+
+def _bare(name: str) -> str:
+    """Bỏ mã hoặc tên khác trong ngoặc: danh mục có cả “Masan MEATLife” lẫn “Masan MEATLife (MEATDeli)”."""
+    return re.sub(r"\s*\(.*?\)", "", name).strip()

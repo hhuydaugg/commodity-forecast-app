@@ -141,3 +141,9 @@ def test_citations_to_missing_sources_are_removed():
                         drivers=[{**point, "effect": "tăng"}], vietnam=[point], world=[], outlook=[], watch=[], missing="")
     keep_valid_sources(report, 2)
     assert report.drivers[0].sources == report.vietnam[0].sources == [1, 2]
+
+
+def test_a_company_listed_under_two_spellings_is_not_reported_as_skipped():
+    report = SimpleNamespace(companies=[SimpleNamespace(name="Masan MEATLife"), SimpleNamespace(name="Dabaco (DBC)")])
+    industries = [{"nganh": "x", "doanh_nghiep": ["Masan MEATLife (MEATDeli)", "Dabaco"]}, {"nganh": "y", "doanh_nghiep": ["Masan MEATLife", "Vissan"]}]
+    assert analysis_agent.missing_companies(report, industries) == ["Vissan"]
